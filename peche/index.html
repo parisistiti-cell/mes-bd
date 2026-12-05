@@ -381,7 +381,7 @@
     </div>
     <div class="page" id="page-14">
       <img loading="lazy" decoding="async" src="images/14.jpg" alt="Dans le pecher façon de parler — planche 14">
-      
+       <button type="button" class="video-btn" id="video-btn" aria-label="Lire la vidéo : Le figuier">▶ Voir la vidéo</button>
     </div>
     
    
@@ -950,6 +950,38 @@
           <button type="button" id="video-others">☰ Autres vidéos</button>
           <button type="button" id="video-close2">✕ Fermer</button>
         </div>
+      </div>
+    </div>
+    <div class="video-modal__foot"><span class="video-modal__resize" id="video-resize" aria-hidden="true" title="Redimensionner"></span></div>
+  </div>
+
+  <script>
+    
+  </script>
+  <div class="video-modal fl-br" id="video-modal" role="dialog" aria-label="Vidéo : Voix GPS adaptées">
+    <div class="video-modal__bar" id="video-bar">
+      <span class="video-modal__grip" aria-hidden="true">⠿</span>
+      <span class="video-modal__bartitle" id="video-bartitle">▶ Le figuier</span>
+      <button type="button" class="video-modal__ctl" id="video-bp" aria-label="Pause">⏸</button>
+      <button type="button" class="video-modal__ctl" id="video-min" aria-label="Réduire la fenêtre" aria-expanded="true">▁</button>
+      <button type="button" class="video-modal__ctl" id="video-close" aria-label="Fermer">✕</button>
+    </div>
+    <div class="video-modal__body">
+      <video id="video-player" controls playsinline preload="none">
+        <source src="videos/Le figuier.mp4" type="video/mp4">
+        <source src="https://raw.githubusercontent.com/parisistiti-cell/mes-bd/main/peche/videos/Le figuier.mp4" type="video/mp4">
+        Votre navigateur ne peut pas lire cette vidéo.
+      </video>
+        <div class="video-audio" id="video-audio">
+          <button type="button" class="video-audio__play" id="video-ap" aria-label="Lecture">▶</button>
+          <input type="range" id="video-seek" min="0" max="1000" step="1" value="0" aria-label="Position dans la vidéo">
+          <span class="video-audio__time" id="video-time">0:00 / 0:00</span>
+        </div>
+      <div class="video-modal__actions">
+        <button type="button" id="video-audiobtn" aria-pressed="false">🎧 Son seul</button>
+        <button type="button" id="video-save">⬇ Enregistrer la vidéo</button>
+        <button type="button" id="video-replay" class="is-replay">↻ Revoir</button>
+        <button type="button" id="video-close2">✕ Fermer</button>
       </div>
     </div>
     <div class="video-modal__foot"><span class="video-modal__resize" id="video-resize" aria-hidden="true" title="Redimensionner"></span></div>
