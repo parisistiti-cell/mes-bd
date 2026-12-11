@@ -456,7 +456,7 @@ document.querySelectorAll('.page').forEach((p) => {
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      const ZOOM = 2.2;
+      const ZOOM = 2.6;
 
       document.querySelectorAll('.reader .page').forEach((page) => {
         const img = page.querySelector('img');
@@ -496,11 +496,26 @@ document.querySelectorAll('.page').forEach((p) => {
           panY = Math.min(maxY, Math.max(-maxY, panY));
         }
 
-        img.addEventListener('click', () => {
+        img.addEventListener('click', (e) => {
           if (dragged) { dragged = false; return; }
-          page.classList.toggle('zoomed');
-          panX = 0;
-          panY = 0;
+          if (!isZoomed()) {
+            // Zoom centré sur le point cliqué (la vignette visée)
+            const pageRect = page.getBoundingClientRect();
+            const imgRect = img.getBoundingClientRect();
+            const cx = imgRect.left + imgRect.width / 2;
+            const cy = imgRect.top + imgRect.height / 2;
+            // le point cliqué est amené au centre de la zone visible
+            panX = (pageRect.left + pageRect.width / 2 - e.clientX) * ZOOM
+                 + ((pageRect.left + pageRect.width / 2) - cx) * (1 - ZOOM);
+            panY = (pageRect.top + pageRect.height / 2 - e.clientY) * ZOOM
+                 + ((pageRect.top + pageRect.height / 2) - cy) * (1 - ZOOM);
+            page.classList.add('zoomed');
+            clampPan();
+          } else {
+            page.classList.remove('zoomed');
+            panX = 0;
+            panY = 0;
+          }
           applyTransform();
           updateHint();
         });
