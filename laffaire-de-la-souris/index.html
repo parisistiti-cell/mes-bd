@@ -155,8 +155,8 @@
     position: relative;
   }
   .zoom-hint {
-    position: absolute;
-    bottom: 14px;
+    position: fixed;
+    top: 76px;
     right: 14px;
     display: none;
     align-items: center;
@@ -168,7 +168,7 @@
     padding: 6px 12px;
     border-radius: 20px;
     pointer-events: none;
-    z-index: 5;
+    z-index: 35;
     white-space: nowrap;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -593,7 +593,7 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      const ZOOM = 2.2;
+      const ZOOM = 2.6;
 
       document.querySelectorAll('.reader .page').forEach((page) => {
         const img = page.querySelector('img');
@@ -613,7 +613,7 @@
 
         function updateHint() {
           hint.textContent = isZoomed()
-            ? '✋ Glisser pour déplacer · cliquer pour dézoomer'
+            ? '✋ Molette ou clic droit + glisser pour déplacer · clic gauche pour dézoomer'
             : '🔍 Cliquer pour zoomer';
         }
 
@@ -633,11 +633,25 @@
           panY = Math.min(maxY, Math.max(-maxY, panY));
         }
 
-        img.addEventListener('click', () => {
+        img.addEventListener('click', (e) => {
           if (dragged) { dragged = false; return; }
-          page.classList.toggle('zoomed');
-          panX = 0;
-          panY = 0;
+          if (!isZoomed()) {
+            // Zoom centré sur le point cliqué (la vignette visée)
+            const pageRect = page.getBoundingClientRect();
+            const imgRect = img.getBoundingClientRect();
+            const cx = imgRect.left + imgRect.width / 2;
+            const cy = imgRect.top + imgRect.height / 2;
+            const px = pageRect.left + pageRect.width / 2;
+            const py = pageRect.top + pageRect.height / 2;
+            panX = (px - e.clientX) * ZOOM + (px - cx) * (1 - ZOOM);
+            panY = (py - e.clientY) * ZOOM + (py - cy) * (1 - ZOOM);
+            page.classList.add('zoomed');
+            clampPan();
+          } else {
+            page.classList.remove('zoomed');
+            panX = 0;
+            panY = 0;
+          }
           applyTransform();
           updateHint();
         });
@@ -668,6 +682,24 @@
           isDown = false;
           page.classList.remove('dragging');
         });
+
+        // Planche zoomée : pas de menu contextuel, le clic droit sert à déplacer
+        page.addEventListener('contextmenu', (e) => {
+          if (isZoomed()) e.preventDefault();
+        });
+
+        // Planche zoomée : la molette déplace l'image (Maj = horizontal)
+        page.addEventListener('wheel', (e) => {
+          if (!isZoomed()) return;
+          e.preventDefault();
+          const k = e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? page.clientHeight : 1);
+          let dx = e.deltaX * k, dy = e.deltaY * k;
+          if (e.shiftKey && dx === 0) { dx = dy; dy = 0; }
+          panX -= dx;
+          panY -= dy;
+          clampPan();
+          applyTransform();
+        }, { passive: false });
 
         // Déplacement au doigt dans l'image zoomée
         page.addEventListener('touchstart', (e) => {
