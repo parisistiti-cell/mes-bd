@@ -1395,5 +1395,96 @@
     viewer.addEventListener('close', function () { trigger.focus(); });
   })();
 </script>
+<script>
+  /* Image aléatoire : un clic sur la mosaïque affiche une image prise au hasard dans les BD */
+  (function () {
+    var img = document.querySelector('.hero__art img');
+    var big = document.querySelector('#image-viewer img');
+    var books = Array.prototype.slice.call(document.querySelectorAll('#table a.book[href]'));
+    if (!img || !books.length || !window.fetch) return;
+    var cache = {}, busy = false;
+
+    function hasard(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+    /* Lit la page d'une BD et relève les images de son dossier image/ ou images/ */
+    function imagesDe(href) {
+      if (cache[href]) return Promise.resolve(cache[href]);
+      return fetch(href).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.text().then(function (html) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var base = new URL(r.url || href, location.href);
+          var baseTag = doc.querySelector('base[href]');
+          if (baseTag) base = new URL(baseTag.getAttribute('href'), base);
+          var found = [];
+          function add(src) {
+            if (!src || src.indexOf('${') !== -1) return;
+            try {
+              var url = new URL(src, base);
+              if (url.origin === location.origin && /\/images?\/[^?]*\.(jpe?g|png|webp|gif|avif)$/i.test(url.pathname) && found.indexOf(url.href) === -1) found.push(url.href);
+            } catch (e) {}
+          }
+          doc.querySelectorAll('img[src], img[data-src], a[href], source[src]').forEach(function (el) {
+            add(el.getAttribute('data-src')); add(el.getAttribute('src')); add(el.getAttribute('href'));
+          });
+          /* Images citées dans les scripts (liseuses, diaporamas) */
+          doc.querySelectorAll('script').forEach(function (sc) {
+            var re = /"([^"<>\n]+\.(?:jpe?g|png|webp|gif|avif))"|'([^'<>\n]+\.(?:jpe?g|png|webp|gif|avif))'|`([^`<>\n]+\.(?:jpe?g|png|webp|gif|avif))`/gi, m;
+            while ((m = re.exec(sc.textContent))) {
+              var src = m[1] || m[2] || m[3];
+              add(src.indexOf('/') === -1 ? 'images/' + src : src);
+            }
+          });
+          cache[href] = found;
+          return found;
+        });
+      });
+    }
+
+    function afficher(url, titre) {
+      return new Promise(function (ok, ko) {
+        var test = new Image();
+        test.onload = function () {
+          var alt = 'Image tirée de la BD ' + titre;
+          img.src = url; img.alt = alt; img.style.objectFit = 'contain';
+          if (big) { big.src = url; big.alt = alt; }
+          img.title = titre + ' — cliquez pour une autre image';
+          ok();
+        };
+        test.onerror = ko;
+        test.src = url;
+      });
+    }
+
+    function tirer(essais) {
+      var book = hasard(books);
+      var href = book.getAttribute('href');
+      var nom = book.querySelector('.sr-only');
+      var titre = nom ? nom.textContent.trim() : book.title;
+      var couverture = book.querySelector('img');
+      return imagesDe(href).catch(function () { return []; }).then(function (list) {
+        if (!list.length && couverture) list = [couverture.src];
+        var choix = list.filter(function (u) { return u !== img.src; });
+        return afficher(hasard(choix.length ? choix : list), titre);
+      }).catch(function () { if (essais > 1) return tirer(essais - 1); });
+    }
+
+    function clic() {
+      if (busy) return;
+      busy = true; img.style.opacity = '.55';
+      function fin() { busy = false; img.style.opacity = ''; }
+      tirer(5).then(fin, fin);
+    }
+
+    img.style.cursor = 'pointer';
+    img.title = 'Cliquez pour une image au hasard';
+    img.tabIndex = 0;
+    img.setAttribute('role', 'button');
+    img.addEventListener('click', clic);
+    img.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clic(); }
+    });
+  })();
+</script>
 </body>
 </html>
