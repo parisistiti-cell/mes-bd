@@ -98,7 +98,7 @@
       <a class="hero__browse" href="#collection">Explorer les BD <span aria-hidden="true">↓</span></a>
     </div>
     </div>
-    <figure class="hero__art"><img src="apercu.jpg" alt="Mosaïque de planches et de couvertures des bandes dessinées" width="1200" height="630"><button class="hero__zoom" id="hero-zoom" type="button" aria-haspopup="dialog" aria-label="Afficher l’image en plein écran">⛶ <span>Agrandir</span></button></figure>
+    <figure class="hero__art"><figcaption class="hero__hint">Cliquer sur l'image pour en changer</figcaption><img src="apercu.jpg" alt="Mosaïque de planches et de couvertures des bandes dessinées" width="1200" height="630"><button class="hero__zoom" id="hero-zoom" type="button" aria-haspopup="dialog" aria-label="Afficher l’image en plein écran">⛶ <span>Agrandir</span></button></figure>
   </header>
   <dialog class="image-viewer" id="image-viewer" aria-label="Mosaïque des bandes dessinées en plein écran">
     <button class="image-viewer__close" id="image-viewer-close" type="button" aria-label="Fermer l’image plein écran">×</button>
@@ -1338,6 +1338,7 @@
   .hero__browse:hover { color:var(--accent); }
   .hero__art { position:relative; margin:0; padding:10px; background:#fffdf7; border:1px solid var(--line); box-shadow:16px 18px 0 #e9e2d6; transform:rotate(1.2deg); }
   .hero__art::before { content:'DES HISTOIRES, PARTOUT'; position:absolute; z-index:1; top:20px; right:-12px; padding:8px 12px; color:white; background:var(--accent); font-size:.62rem; font-weight:700; letter-spacing:.12em; }
+  .hero__hint { position:absolute; left:0; right:0; bottom:calc(100% + 12px); color:#5e6963; font:600 .85rem/1.3 'Karla',sans-serif; text-align:center; }
   .hero__art img { display:block; width:100%; height:clamp(240px,32vw,390px); object-fit:cover; object-position:center; }
   .hero__zoom { position:absolute; right:18px; bottom:18px; display:flex; align-items:center; gap:7px; padding:9px 12px; border:1px solid rgba(255,255,255,.72); border-radius:3px; color:#fff; background:rgba(24,42,38,.86); font:600 .78rem 'Karla',sans-serif; cursor:pointer; transition:background .2s ease,transform .2s ease; }
   .hero__zoom:hover,.hero__zoom:focus-visible { background:var(--accent); transform:translateY(-2px); }
