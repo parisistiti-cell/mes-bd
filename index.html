@@ -95,7 +95,7 @@
     <div class="header-actions">
       <button type="button" class="video-open" id="video-open" aria-haspopup="dialog">▶ Voir les vidéos</button>
       <button type="button" class="help-open" id="help-open" aria-haspopup="dialog" aria-label="Aide : ce que permet ce site" title="Aide : ce que permet ce site">?</button>
-      <a class="hero__browse" href="#collection">Explorer les BD <span aria-hidden="true">↓</span></a>
+      <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><a class="hero__browse" href="#collection">Explorer les BD</a><a class="fleche-bd" href="#collection" aria-label="Descendre vers les BD">↓</a></span>
     </div>
     </div>
     <figure class="hero__art"><figcaption class="hero__hint">Cliquer sur l'image pour en changer</figcaption><img src="apercu.jpg" alt="Mosaïque de planches et de couvertures des bandes dessinées" width="1200" height="630"><button class="hero__zoom" id="hero-zoom" type="button" aria-haspopup="dialog" aria-label="Afficher l’image en plein écran">⛶ <span>Agrandir</span></button></figure>
@@ -1487,5 +1487,12 @@
     });
   })();
 </script>
+
+<style>
+  .fleche-bd { flex:none; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; background:#fff; box-shadow:0 3px 12px rgba(0,0,0,.22); color:#d40000; font:700 2rem/1 Arial,sans-serif; text-decoration:none; animation:fleche-clignote 1.1s steps(2,start) infinite; }
+  .fleche-bd:focus-visible { outline:3px solid #d40000; outline-offset:3px; }
+  @keyframes fleche-clignote { to { color:transparent; } }
+</style>
+
 </body>
 </html>
