@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head>
+<head>Retrouvailles
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="index, follow">
@@ -253,10 +253,15 @@
       <span class="sr-only">Histoire d'un AVC</span>
     </a>
     
-<a class="book" href="/star/" style="--tilt:-1.5deg" title="Starship R42">
-      <div class="book__cover"><img src="star/images/00-couverture.jpg" alt="Starship S42" width="360" height="504" loading="lazy" decoding="async"></div>
-      <span class="sr-only">Starship S42</span>
+<a class="book" href="//" style="--tilt:-1.5deg" title="ship R42">
+      <div class="book__cover"><img src="/images/00-couverture.jpg" alt="ship S42" width="360" height="504" loading="lazy" decoding="async"></div>
+      <span class="sr-only">ship S42</span>
   </a>
+    
+<a class="book" href="//" style="--tilt:-1.5deg" title="Retrouvailles">
+      <div class="book__cover"><img src="retro/images/00-couverture.jpg" alt="Retrouvailles" width="360" height="504" loading="lazy" decoding="async"></div>
+      <span class="sr-only">Retrouvailles</span>
+</a>
   </main>
   <p class="empty-state" id="empty-state" hidden>Aucune BD ne correspond à cette recherche. Essayez un autre mot.</p>
   <script>
@@ -662,10 +667,10 @@
           if (e.button && e.button !== 0) return;
           e.preventDefault();
           materialize();
-          var startX = e.clientX, startW = panel.offsetWidth, left = panel.getBoundingClientRect().left;
+          var tX = e.clientX, tW = panel.offsetWidth, left = panel.getBoundingClientRect().left;
           try { grip.setPointerCapture(e.pointerId); } catch (err) {}
           function move(ev) {
-            var w = Math.max(220, Math.min(startW + ev.clientX - startX, 1100, vw() - left - M));
+            var w = Math.max(220, Math.min(tW + ev.clientX - tX, 1100, vw() - left - M));
             panel.style.width = Math.round(w) + 'px';
             if (mode === 'video') videoW = w;
           }
@@ -949,12 +954,12 @@
     ]
   },
   {
-    "bd": "L’histoire de Starship S42",
+    "bd": "L’histoire de ship S42",
     "videos": [
       {
-        "label": "Décollage Starship S42",
+        "label": "Décollage ship S42",
         "file": "decollage.mp4",
-        "dir": "star/video/",
+        "dir": "/video/",
         "src": "yt",
         "note": "Source : Ouest-France.",
         "url": "https://www.youtube.com/shorts/dBamOB8xuU8"
@@ -962,7 +967,7 @@
       {
         "label": "Capture Mechazilla",
         "file": "mechazilla.mp4",
-        "dir": "star/video/",
+        "dir": "/video/",
         "src": "web",
         "note": "Source : SpaceX.",
         "url": "https://www.spacex.com/"
@@ -970,7 +975,7 @@
       {
         "label": "Explosion du propulseur S42",
         "file": "propulseur.mp4",
-        "dir": "star/video/",
+        "dir": "/video/",
         "src": "web",
         "note": "Source : Paris Match.",
         "url": "https://www.facebook.com/reel/1502657865260558"
@@ -978,7 +983,7 @@
       {
         "label": "Vol inaugural",
         "file": "voiture.mp4",
-        "dir": "star/video/",
+        "dir": "/video/",
         "src": "yt",
         "note": "Source vidéo YouTube.",
         "url": "https://youtu.be/aBr2kKAHN6M"
