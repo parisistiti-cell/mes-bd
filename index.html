@@ -103,6 +103,7 @@
   <dialog class="image-viewer" id="image-viewer" aria-label="Mosaïque des bandes dessinées en plein écran">
     <button class="image-viewer__close" id="image-viewer-close" type="button" aria-label="Fermer l’image plein écran">×</button>
     <img src="apercu.jpg" alt="Mosaïque de planches et de couvertures des bandes dessinées">
+    <button class="image-viewer__share" id="image-viewer-share" type="button">📤 Partager</button>
     <div class="image-viewer__bulle" id="viewer-bulle" hidden>
       <strong id="viewer-titre"></strong>
       <span id="viewer-page"></span>
@@ -1549,5 +1550,26 @@
   @keyframes fleche-clignote { to { color:transparent; } }
 </style>
 
+<style>
+  .image-viewer__share { position:absolute; z-index:2; top:18px; right:78px; height:44px; padding:0 18px; border:1px solid rgba(255,255,255,.5); border-radius:22px; color:#fff; background:rgba(24,42,38,.86); font:700 .9rem 'Karla',sans-serif; cursor:pointer; }
+  .image-viewer__share:hover, .image-viewer__share:focus-visible { background:var(--accent); }
+  @media(max-width:480px) { .image-viewer__share { top:10px; right:66px; } }
+</style>
+<script src="/partage-bd.js" defer data-bouton="non"></script>
+<script>
+  document.getElementById('image-viewer-share').addEventListener('click', function () {
+    if (!window.PartageBD) return;
+    var image = document.querySelector('#image-viewer img');
+    var connue = !document.getElementById('viewer-bulle').hidden;
+    var titre = connue ? document.getElementById('viewer-titre').textContent : '';
+    window.PartageBD.ouvrir({
+      image: image.currentSrc || image.src,
+      nom: 'image-mes-bd',
+      url: connue ? document.getElementById('viewer-lien').href : '',
+      titre: titre || 'Mes BD',
+      texte: connue ? 'Une image tirée de la BD « ' + titre + ' »' : 'Découvrez Mes BD'
+    });
+  });
+</script>
 </body>
 </html>

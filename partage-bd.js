@@ -16,7 +16,7 @@
     var text = cfg.texte || 'Découvrez cette BD : ' + title;
     var E = encodeURIComponent, U = E(url), T = E(text), TU = E(text + ' ' + url);
     var mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    var file = null, loading = false;
+    var file = null, nom = 'couverture';
 
     var css = document.createElement('style');
     css.textContent =
@@ -37,18 +37,18 @@
     btn.id = 'partage-btn'; btn.type = 'button'; btn.title = 'Partager cette BD';
     btn.setAttribute('aria-label', 'Partager cette BD');
     btn.innerHTML = '📤<span class="lbl"> Partager</span>';
+    if (cfg.bouton !== 'non') {
     var chat = document.getElementById('chat-btn'), bar = document.querySelector(cfg.cible || '.topbar__actions');
     if (chat) chat.parentNode.insertBefore(btn, chat.nextSibling);
     else if (bar) bar.appendChild(btn);
     else { btn.className = 'pbd-float'; document.body.appendChild(btn); }
+    }
 
     var d = document.createElement('dialog');
     d.id = 'pbd'; d.setAttribute('aria-labelledby', 'pbd-title');
     d.innerHTML = '<div class="pbd-head"><img alt="Couverture"><div><h2 id="pbd-title">Partager cette BD</h2><p></p></div><button type="button" class="pbd-x" aria-label="Fermer">×</button></div><div class="pbd-grid"></div><p class="pbd-msg" role="status"></p>';
     document.body.appendChild(d);
     var pic = d.querySelector('img'), grid = d.querySelector('.pbd-grid'), msg = d.querySelector('.pbd-msg');
-    if (cover) pic.src = cover; else pic.hidden = true;
-    d.querySelector('.pbd-head p').textContent = url;
 
     function say(s) { msg.textContent = s; }
     function copy(done) {
@@ -79,6 +79,8 @@
       el.innerHTML = '<span aria-hidden="true" style="background:' + color + '">' + icon + '</span>' + label;
       grid.appendChild(el);
     }
+    function construire() {
+      grid.textContent = '';
     add('SMS', '#2f7d3b', '💬', 'sms:?&body=' + TU);
     add('WhatsApp', '#1f9e4f', ICONS.whatsapp, 'https://wa.me/?text=' + TU);
     add('Messenger', '#0866ff', ICONS.messenger, function () {
@@ -89,7 +91,7 @@
     add('Facebook', '#1877f2', ICONS.facebook, 'https://www.facebook.com/sharer/sharer.php?u=' + U);
     add('Instagram', '#c13584', ICONS.instagram, function () {
       if (mobile && canSendFile()) { copy('Lien copié.'); native(true); return; }
-      copy('Couverture téléchargée et lien copié : ajoutez-les dans Instagram.'); download(); open('https://www.instagram.com/');
+      copy('Image téléchargée et lien copié : ajoutez-les dans Instagram.'); download(); open('https://www.instagram.com/');
     });
     add('X', '#000', ICONS.x, 'https://x.com/intent/post?text=' + T + '&url=' + U);
     add('Threads', '#000', ICONS.threads, 'https://www.threads.com/intent/post?text=' + TU);
@@ -98,17 +100,33 @@
     add('E-mail', '#6b5c50', '✉️', 'mailto:?subject=' + E(title) + '&body=' + E(text + '\n\n' + url));
     add('Copier le lien', '#8a6d3b', '🔗', function () { copy('Lien copié.'); });
     if (cover) add('Enregistrer l’image', '#8a6d3b', '⬇️', download);
-    if (navigator.share) add('Autres applis', '#45624a', '📲', function () { native(true); });
+    if (navigator.share) add(canSendFile() ? 'Envoyer l’image' : 'Autres applis', '#45624a', '📲', function () { native(true); });
+    }
 
-    btn.addEventListener('click', function () {
-      say(''); d.showModal();
-      if (!file && !loading && cover) {
-        loading = true;
-        fetch(cover).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
-          .then(function (b) { file = new File([b], 'couverture.' + ((b.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')), { type: b.type }); })
-          .catch(function () {}).then(function () { loading = false; });
-      }
-    });
+    // o (facultatif) : { url, titre, texte, image, nom } ; sans o, on partage la page elle-même
+    var base = { url: url, title: title, text: text, cover: cover };
+    function ouvrir(o) {
+      o = o || {};
+      url = abs(o.url) || base.url; title = o.titre || base.title; text = o.texte || base.text;
+      cover = abs(o.image) || base.cover; nom = o.nom || 'couverture';
+      U = E(url); T = E(text); TU = E(text + ' ' + url); file = null;
+      pic.hidden = !cover; if (cover) pic.src = cover;
+      pic.alt = o.image ? 'Image à partager' : 'Couverture';
+      d.querySelector('h2').textContent = o.image ? 'Partager cette image' : 'Partager cette BD';
+      d.querySelector('.pbd-head p').textContent = url;
+      say(''); construire(); d.showModal();
+      if (!cover) return;
+      var voulu = cover;
+      fetch(voulu).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+        .then(function (b) {
+          if (voulu !== cover) return;
+          file = new File([b], nom + '.' + ((b.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')), { type: b.type });
+          construire();
+        })
+        .catch(function () {});
+    }
+    window.PartageBD = { ouvrir: ouvrir };
+    btn.addEventListener('click', function () { ouvrir(); });
     d.querySelector('.pbd-x').addEventListener('click', function () { d.close(); });
     d.addEventListener('click', function (e) { if (e.target === d) { var r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); } });
     d.addEventListener('keydown', function (e) { e.stopPropagation(); }); // les flèches ne tournent pas les planches
