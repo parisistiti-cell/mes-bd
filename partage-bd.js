@@ -112,7 +112,7 @@
       U = E(url); T = E(text); TU = E(text + ' ' + url); file = null;
       pic.hidden = !cover; if (cover) pic.src = cover;
       pic.alt = o.image ? 'Image à partager' : 'Couverture';
-      d.querySelector('h2').textContent = o.image ? 'Partager cette image' : 'Partager cette BD';
+      d.querySelector('h2').textContent = o.image ? 'Partager cette histoire' : 'Partager cette BD';
       d.querySelector('.pbd-head p').textContent = url;
       say(''); construire(); d.showModal();
       if (!cover) return;
