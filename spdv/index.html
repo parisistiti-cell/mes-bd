@@ -561,6 +561,7 @@
         if (caption) caption.style.display = 'none';
 
         window.__pager = {
+          ids: function () { return pages.map(function (p) { return p.id; }); },
           goTo: function (num) {
             var id = 'page-' + String(num).padStart(2, '0');
             var i = pages.findIndex(function (p) { return p.id === id; });
@@ -1305,7 +1306,10 @@
       content: ''; position: absolute; right: 4px; bottom: 4px; width: 10px; height: 10px;
       border-right: 2px solid #f2ead9; border-bottom: 2px solid #f2ead9; opacity: 0.8; pointer-events: none;
     }
-    #film-photo { }
+    #photo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 6px 24px 10px; background: var(--cream-deep); border-top: 1px solid var(--rule); }
+    #photo-bar button, #photo-bar select { font: inherit; font-size: 0.75rem; color: var(--accent-deep); background: transparent; cursor: pointer; border: 1px solid var(--accent-deep); border-radius: 16px; padding: 4px 12px; }
+    #photo-bar button:hover, #photo-play[aria-pressed="true"] { background: var(--accent-deep) !important; color: var(--cream) !important; }
+    #photo-bar select { padding: 3px 6px; background: var(--cream); }
     #film-photo[aria-pressed="true"] { background: #f2ead9 !important; color: var(--ink) !important; }
     @media (max-width: 520px) { #photo-head button { padding: 4px 9px; } }
   </style>
@@ -1319,6 +1323,14 @@
     <div id="photo-body">
       <img id="photo-img" alt="Photo source">
       <div id="photo-msg"></div>
+    </div>
+    <div id="photo-bar">
+      <button type="button" id="photo-prev" aria-label="Photo précédente" title="Photo précédente">◀</button>
+      <button type="button" id="photo-play" aria-pressed="false">▶ Diaporama</button>
+      <button type="button" id="photo-next" aria-label="Photo suivante" title="Photo suivante">▶</button>
+      <select id="photo-delay" aria-label="Durée par photo">
+        <option value="3">3 s</option><option value="5" selected>5 s</option><option value="10">10 s</option><option value="20">20 s</option>
+      </select>
     </div>
     <div class="ph-h" data-d="n"></div><div class="ph-h" data-d="s"></div>
     <div class="ph-h" data-d="e"></div><div class="ph-h" data-d="w"></div>
@@ -1341,7 +1353,7 @@
       var title = document.getElementById('photo-title');
       var img = document.getElementById('photo-img');
       var msgEl = document.getElementById('photo-msg');
-      var token = 0;
+      var token = 0, shown = null; // planche dont la photo est dans le cadre
 
       function candidates(suffix) {
         var n = String(parseInt(suffix, 10));
@@ -1351,27 +1363,79 @@
         return out;
       }
 
+      // Cherche la photo d'une planche : donne son adresse, ou null s'il n'y en a pas
+      function find(suffix) {
+        if (found[suffix]) return Promise.resolve(found[suffix]);
+        var list = candidates(suffix), i = 0;
+        return new Promise(function (done) {
+          (function tryNext() {
+            if (i >= list.length) return done(null);
+            var probe = new Image(), url = list[i++];
+            probe.onload = function () { found[suffix] = url; done(url); };
+            probe.onerror = tryNext;
+            probe.src = url;
+          })();
+        });
+      }
+
       function load(id) {
         var suffix = String(id).replace('page-', '');
-        var num = parseInt(suffix, 10);
-        var list = found[suffix] ? [found[suffix]] : candidates(suffix), i = 0, my = ++token;
+        var num = parseInt(suffix, 10), my = ++token;
+        clearTimeout(timer);
+        shown = id; window.__photoId = id;
+        if (window.__onPhoto) window.__onPhoto();
         title.textContent = '📷 Photo source — planche ' + num;
         win.classList.remove('error');
-        function tryNext() {
+        img.removeAttribute('src');
+        find(suffix).then(function (url) {
           if (my !== token) return;
-          if (i >= list.length) {
+          if (url) img.src = url;
+          else {
             win.classList.add('error');
             msgEl.textContent = 'Aucune photo « ' + PHOTO_DIR + suffix + ' » trouvée pour la planche ' + num + '.';
-            img.removeAttribute('src');
-            return;
           }
-          img.decoding = 'async';
-          img.src = list[i++];
-        }
-        img.onerror = tryNext;
-        img.onload = function () { found[suffix] = list[i - 1] || found[suffix]; if (my === token) win.classList.remove('error'); };
-        tryNext();
+          schedule();
+        });
       }
+
+      // ---- diaporama (manuel et automatique) ----
+      var playBtn = document.getElementById('photo-play');
+      var delaySel = document.getElementById('photo-delay');
+      var playing = false, timer = null, search = 0;
+
+      function schedule() {
+        clearTimeout(timer);
+        if (playing) timer = setTimeout(function () { go(1); }, delaySel.value * 1000);
+      }
+      function setPlaying(on) {
+        playing = on;
+        playBtn.textContent = on ? '⏸ Pause' : '▶ Diaporama';
+        playBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (!on) { clearTimeout(timer); search++; }
+      }
+      // Planche suivante (1) ou précédente (-1) qui a une photo, en bouclant
+      function go(dir) {
+        var ids = window.__pager.ids(), n = ids.length;
+        var from = shown, start = ids.indexOf(from), my = ++search, k = 0;
+        clearTimeout(timer);
+        (function next() {
+          if (++k > n) { setPlaying(false); if (window.__toast) window.__toast('Aucune photo disponible.'); return; }
+          var id = ids[((start + dir * k) % n + n) % n];
+          find(id.replace('page-', '')).then(function (url) {
+            // abandon si la recherche est dépassée ou si la planche a changé entre-temps
+            if (my !== search || shown !== from || !win.classList.contains('visible')) return;
+            if (url) load(id); else next();
+          });
+        })();
+      }
+      playBtn.addEventListener('click', function () {
+        setPlaying(!playing);
+        if (!playing) return;
+        if (win.classList.contains('error')) go(1); else schedule();
+      });
+      document.getElementById('photo-prev').addEventListener('click', function () { go(-1); });
+      document.getElementById('photo-next').addEventListener('click', function () { go(1); });
+      delaySel.addEventListener('change', schedule);
 
       // ---- ouverture / fermeture ----
       function place() {
@@ -1386,7 +1450,7 @@
         win.classList.toggle('visible', on);
         openBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
         if (on) { if (!placed) { place(); placed = true; } load(window.__pager.currentId()); }
-        else { token++; }
+        else { token++; setPlaying(false); window.__photoId = null; if (window.__onPhoto) window.__onPhoto(); }
       }
       openBtn.addEventListener('click', function () { setOpen(!win.classList.contains('visible')); });
       document.getElementById('photo-close').addEventListener('click', function () { setOpen(false); });
@@ -1394,7 +1458,7 @@
       // Identifier : même processus que pour la planche (Google Lens)
       document.getElementById('photo-ident').addEventListener('click', function () {
         if (!img.getAttribute('src') || !img.naturalWidth) { if (window.__toast) window.__toast('Aucune photo chargée.'); return; }
-        var n = parseInt(String(window.__pager.currentId()).replace('page-', ''), 10);
+        var n = parseInt(String(shown).replace('page-', ''), 10);
         window.__identifyImg(img, n);
       });
 
@@ -1501,7 +1565,7 @@
       var body = document.getElementById('hint-body');
       var placed = false, token = 0;
 
-      function currentNum() { return parseInt(String(window.__pager.currentId()).replace('page-', ''), 10); }
+      function currentNum() { return parseInt(String(window.__photoId || window.__pager.currentId()).replace('page-', ''), 10); }
 
       // Affiche l'indice de la planche dont la photo est affichée
       function refresh() {
@@ -1539,6 +1603,9 @@
       btn.addEventListener('click', function () { setOpen(!win.classList.contains('visible')); });
       document.getElementById('hint-close').addEventListener('click', function () { setOpen(false); });
       win.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+
+      // L'indice suit aussi la photo du cadre pendant le diaporama
+      window.__onPhoto = function () { if (win.classList.contains('visible')) refresh(); };
 
       // L'indice suit la planche affichée
       var prev = window.__onShow;
@@ -1688,7 +1755,7 @@
           <li><b>Bande visible / masquée</b> (en haut) affiche toutes les planches en petit : cliquez sur une miniature pour y aller directement.</li>
           <li><b>📋 Copier cette planche</b> : copie l’image dans le presse-papiers, pour la coller dans Google Lens ou Google Photos.</li>
           <li><b>🔎 Identifier l’image affichée</b> : ouvre la fenêtre d’identification (voir plus bas).</li>
-          <li><b>📷 Photo source</b> : fenêtre flottante qui montre la photo réelle liée à la planche. Déplacez-la par sa barre, redimensionnez-la par les bords et les coins ; elle suit la planche affichée.</li>
+          <li><b>📷 Photo source</b> : fenêtre flottante qui montre la photo réelle liée à la planche. Déplacez-la par sa barre, redimensionnez-la par les bords et les coins ; elle suit la planche affichée. Les boutons ◀ ▶ passent d’une photo à l’autre et <b>▶ Diaporama</b> les fait défiler automatiquement, en boucle.</li>
           <li><b>🔒 Indice</b> : petite fenêtre déplaçable avec l’indice correspondant à la photo affichée. Si aucune photo n’est ouverte, elle s’affiche d’abord, puis l’indice.</li>
         </ul>
         <h3>🔎 Identifier un lieu</h3>
@@ -1761,7 +1828,7 @@
         { sel: '#film-ident', before: NEED_FILM, t: '🔎 Identifier l’image affichée',
           h: '<p>Ouvre la fenêtre « <b>Essayer d’identifier la planche !</b> » : copier l’image et ouvrir Google Lens, ajouter un indice facultatif (lieu, pays, monument…), chercher des photos, télécharger l’image.</p><p>Le lien « Identifier une autre image » en bas de cette fenêtre donne accès au mode complet : image collée ou choisie, et saut direct vers une page.</p>' },
         { sel: '#film-photo', before: NEED_FILM, t: '📷 Photo source',
-          h: '<p>Affiche dans une <b>fenêtre flottante</b> la photo réelle liée à la planche. Déplacez-la par sa barre, redimensionnez-la par les bords et les coins : elle <b>suit la planche</b> affichée.</p><p>Son bouton « 🔎 Identifier » lance l’identification sur cette photo.</p>' },
+          h: '<p>Affiche dans une <b>fenêtre flottante</b> la photo réelle liée à la planche. Déplacez-la par sa barre, redimensionnez-la par les bords et les coins : elle <b>suit la planche</b> affichée.</p><p>◀ ▶ changent de photo ; <b>▶ Diaporama</b> les fait défiler en boucle.</p><p>Son bouton « 🔎 Identifier » lance l’identification sur cette photo.</p>' },
         { sel: '#film-hint', before: NEED_FILM, t: '🔒 Indice',
           h: '<p>Ouvre une <b>petite fenêtre déplaçable</b> avec l’indice de la photo affichée.</p><p>Si aucune photo n’est ouverte, la photo s’affiche d’abord, puis l’indice.</p>' },
         { sel: '#chat-btn', t: '💬 Le chat',
